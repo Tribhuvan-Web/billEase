@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment History - Bill #{{ bill.id }}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <!-- Navigation Bar -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-history text-3xl text-purple-500 mr-3"></i>
+                    <h1 class="text-2xl font-bold text-gray-800">Payment History - Bill #{{ bill.id }}</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{% url 'bill_detail' bill.id %}" class="text-gray-700 hover:text-blue-600 transition">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Bill
+                    </a>
+                    <a href="{% url 'payment_history' %}" class="text-gray-700 hover:text-blue-600 transition">
+                        <i class="fas fa-list mr-2"></i>All Payments
+                    </a>
+                    <a href="{% url 'logout' %}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Bill Summary Card -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                <i class="fas fa-file-invoice mr-2 text-blue-600"></i>Bill Summary
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label class="text-sm font-medium text-gray-600">Customer Name</label>
+                    <p class="text-lg font-semibold text-gray-800">{{ bill.name }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-600">Mobile Number</label>
+                    <p class="text-lg font-semibold text-gray-800">
+                        <i class="fas fa-phone text-blue-600 mr-1"></i>{{ bill.mobile_number }}
+                    </p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-600">Email</label>
+                    <p class="text-lg font-semibold text-gray-800">{{ bill.email }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-600">Billing Month</label>
+                    <p class="text-lg font-semibold text-gray-800">{{ bill.billing_month }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-600">Outstanding</label>
+                    <p class="text-lg font-bold text-red-600">₹{{ bill.outstanding }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-600">Status</label>
+                    <p class="text-lg">
+                        {% if bill.status == 'paid' %}
+                        <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                            <i class="fas fa-check-circle mr-1"></i>Paid
+                        </span>
+                        {% else %}
+                        <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                            <i class="fas fa-clock mr-1"></i>{{ bill.status|title }}
+                        </span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Transactions -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-money-check-alt mr-2 text-green-600"></i>Payment Transactions
+            </h2>
+            
+            {% if payments %}
+            <div class="space-y-4">
+                {% for payment in payments %}
+                <div class="border border-gray-200 rounded-lg p-6 hover:shadow-md transition">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">
+                                Payment ID: {{ payment.razorpay_order_id }}
+                            </h3>
+                            {% if payment.razorpay_payment_id %}
+                            <p class="text-sm text-gray-600 mt-1">
+                                Transaction ID: {{ payment.razorpay_payment_id }}
+                            </p>
+                            {% endif %}
+                        </div>
+                        <div class="text-right">
+                            <p class="text-2xl font-bold text-green-600">₹{{ payment.amount|floatformat:2 }}</p>
+                            <p class="text-sm text-gray-500">{{ payment.currency }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                        <div>
+                            <label class="text-xs font-medium text-gray-600">Status</label>
+                            <p class="mt-1">
+                                {% if payment.status == 'paid' %}
+                                <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                    <i class="fas fa-check-circle mr-1"></i>Paid
+                                </span>
+                                {% elif payment.status == 'pending' or payment.status == 'created' %}
+                                <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                    <i class="fas fa-clock mr-1"></i>{{ payment.status|title }}
+                                </span>
+                                {% else %}
+                                <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                    <i class="fas fa-times-circle mr-1"></i>{{ payment.status|title }}
+                                </span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-medium text-gray-600">Created At</label>
+                            <p class="text-sm font-semibold text-gray-800 mt-1">
+                                {{ payment.created_at|date:"M d, Y h:i A" }}
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-medium text-gray-600">WhatsApp Sent</label>
+                            <p class="text-sm font-semibold mt-1">
+                                {% if payment.whatsapp_sent %}
+                                <span class="text-green-600"><i class="fas fa-check"></i> Yes</span>
+                                {% else %}
+                                <span class="text-gray-400"><i class="fas fa-times"></i> No</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-medium text-gray-600">Payment Link</label>
+                            <p class="mt-1">
+                                {% if payment.payment_link %}
+                                <a href="{{ payment.payment_link }}" target="_blank" 
+                                   class="text-blue-600 hover:text-blue-800 text-sm">
+                                    <i class="fas fa-external-link-alt mr-1"></i>View Link
+                                </a>
+                                {% else %}
+                                <span class="text-gray-400 text-sm">N/A</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-medium text-gray-600">Actions</label>
+                            <p class="mt-1">
+                                {% if payment.status != 'paid' %}
+                                <a href="{% url 'check_payment_status' payment.id %}" 
+                                   class="inline-flex items-center px-3 py-1 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 text-sm">
+                                    <i class="fas fa-sync-alt mr-1"></i>Check Status
+                                </a>
+                                {% else %}
+                                <span class="text-green-600 text-sm"><i class="fas fa-check-circle mr-1"></i>Completed</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    {% if payment.updated_at != payment.created_at %}
+                    <div class="border-t pt-3 mt-3">    
+                        <p class="text-xs text-gray-500">
+                            Last updated: {{ payment.updated_at|date:"M d, Y h:i A" }}
+                        </p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-12">
+                <i class="fas fa-receipt text-6xl text-gray-300 mb-4"></i>
+                <p class="text-xl text-gray-600">No payment transactions found</p>
+                <p class="text-gray-500 mt-2">Payment transactions will appear here once created</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Message Logs -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-comment-dots mr-2 text-blue-600"></i>Message Logs
+            </h2>
+            
+            {% if message_logs %}
+            <div class="space-y-3">
+                {% for log in message_logs %}
+                <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center mb-2">
+                                <i class="fab fa-whatsapp text-green-500 text-xl mr-2"></i>
+                                <span class="font-semibold text-gray-800">{{ log.recipient_name }}</span>
+                                <span class="text-gray-600 ml-2">{{ log.recipient_mobile }}</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2">{{ log.message_body }}</p>
+                            <div class="flex items-center text-xs text-gray-500">
+                                <span>{{ log.sent_at|date:"M d, Y h:i A" }}</span>
+                                {% if log.twilio_sid %}
+                                <span class="mx-2">•</span>
+                                <span>SID: {{ log.twilio_sid }}</span>
+                                {% endif %}
+                            </div>
+                            {% if log.error_message %}
+                            <p class="text-xs text-red-600 mt-2">
+                                <i class="fas fa-exclamation-triangle mr-1"></i>{{ log.error_message }}
+                            </p>
+                            {% endif %}
+                        </div>
+                        <div class="ml-4">
+                            {% if log.status == 'sent' or log.status == 'delivered' %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                <i class="fas fa-check mr-1"></i>{{ log.status|title }}
+                            </span>
+                            {% else %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                <i class="fas fa-times mr-1"></i>{{ log.status|title }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-12">
+                <i class="fas fa-envelope text-6xl text-gray-300 mb-4"></i>
+                <p class="text-xl text-gray-600">No messages sent</p>
+                <p class="text-gray-500 mt-2">WhatsApp messages will appear here once sent</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

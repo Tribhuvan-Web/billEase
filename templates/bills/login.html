@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+ {% block title %}Login - Electricity Bill Management{% endblock %}
+ {% block content %}
+<div
+  class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 via-purple-600 to-pink-600 p-4"
+>
+  <!-- Animated Background Elements -->
+  <div class="absolute inset-0 overflow-hidden pointer-events-none">
+    <div
+      class="absolute w-96 h-96 bg-white opacity-10 rounded-full blur-3xl -top-20 -left-20 animate-float"
+    ></div>
+    <div
+      class="absolute w-96 h-96 bg-white opacity-10 rounded-full blur-3xl -bottom-20 -right-20 animate-float"
+      style="animation-delay: 1s"
+    ></div>
+  </div>
+
+  <div
+    class="bg-white p-10 rounded-3xl shadow-2xl w-full max-w-md relative z-10 transform hover:scale-105 transition-all duration-300"
+  >
+    <div class="text-center mb-8">
+      <div
+        class="inline-block p-4 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full mb-4 shadow-lg transform hover:rotate-12 transition-transform duration-300"
+      >
+        <i class="fas fa-bolt text-5xl text-white"></i>
+      </div>
+      <h2
+        class="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent"
+      >
+        Admin Login
+      </h2>
+      <p class="text-gray-600 mt-3 font-medium">
+        Electricity Bill Management System
+      </p>
+      <div
+        class="w-20 h-1 bg-gradient-to-r from-blue-500 to-purple-600 mx-auto mt-4 rounded-full"
+      ></div>
+    </div>
+
+    <!-- Display error messages if any -->
+    {% if messages %}
+    <div class="mb-6">
+      {% for message in messages %}
+      <div
+        class="p-4 rounded-xl {% if message.tags == 'error' %}bg-red-100 text-red-700 border border-red-300{% else %}bg-green-100 text-green-700 border border-green-300{% endif %}"
+      >
+        <i
+          class="fas {% if message.tags == 'error' %}fa-exclamation-circle{% else %}fa-check-circle{% endif %} mr-2"
+        ></i>
+        {{ message }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %} {% if form.errors %}
+    <div class="mb-6 p-4 bg-red-50 border border-red-300 rounded-xl">
+      <p class="text-red-600 text-sm font-medium">
+        <i class="fas fa-exclamation-triangle mr-2"></i>
+        Invalid email or password. Please try again.
+      </p>
+    </div>
+    {% endif %}
+
+    <form method="POST" class="space-y-6">
+      {% csrf_token %}
+
+      <div class="space-y-2">
+        <label for="email" class="block text-sm font-semibold text-gray-700">
+          <i class="fas fa-envelope mr-2 text-blue-600"></i>Email Address
+        </label>
+        <div class="relative">
+          <input
+            type="email"
+            id="email"
+            name="email"
+            value="{{ form.email.value|default:'' }}"
+            required
+            class="w-full px-5 py-4 pl-12 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-300 hover:border-blue-300 {% if form.email.errors %}border-red-500{% endif %}"
+            placeholder="admin@example.com"
+            autocomplete="email"
+          />
+          <i class="fas fa-envelope absolute left-4 top-5 text-gray-400"></i>
+        </div>
+        {% if form.email.errors %}
+        <p class="text-red-500 text-xs mt-1">{{ form.email.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex justify-between items-center">
+          <label
+            for="password"
+            class="block text-sm font-semibold text-gray-700"
+          >
+            <i class="fas fa-lock mr-2 text-purple-600"></i>Password
+          </label>
+          <div class="relative">
+            <button
+              type="button"
+              id="togglePassword"
+              class="text-sm text-blue-600 hover:text-blue-800 focus:outline-none"
+            >
+              <i class="fas fa-eye"></i> Show
+            </button>
+          </div>
+        </div>
+        <div class="relative">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            class="w-full px-5 py-4 pl-12 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-300 hover:border-purple-300 {% if form.password.errors %}border-red-500{% endif %}"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+          />
+          <i class="fas fa-lock absolute left-4 top-5 text-gray-400"></i>
+        </div>
+        {% if form.password.errors %}
+        <p class="text-red-500 text-xs mt-1">{{ form.password.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Remember me option -->
+      <div class="flex items-center">
+        <input
+          type="checkbox"
+          id="remember"
+          name="remember"
+          class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+        />
+        <label for="remember" class="ml-2 block text-sm text-gray-700">
+          Remember me
+        </label>
+      </div>
+
+      <button
+        type="submit"
+        id="loginButton"
+        class="w-full bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white font-bold py-4 rounded-xl hover:from-blue-700 hover:via-purple-700 hover:to-pink-700 transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <i class="fas fa-sign-in-alt mr-2"></i>
+        <span id="buttonText">Login to Dashboard</span>
+        <span id="loadingSpinner" class="hidden">
+          <i class="fas fa-spinner fa-spin ml-2"></i>
+        </span>
+      </button>
+    </form>
+
+    <!-- Security notice -->
+    <div class="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-xl">
+      <p class="text-xs text-yellow-800 font-medium">
+        <i class="fas fa-shield-alt text-yellow-600 mr-2"></i>
+        For security reasons, please change the default password after your
+        first login.
+      </p>
+    </div>
+
+    <!-- Default credentials (consider removing in production) -->
+    {% if debug %}
+    <div class="mt-4 text-center">
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+        <p class="text-sm text-gray-700 font-medium">
+          <i class="fas fa-info-circle text-blue-600 mr-2"></i>Development
+          Credentials
+        </p>
+        <p class="text-xs text-gray-600 mt-2">
+          <span class="font-semibold">Email:</span> admin@flat.com<br />
+          <span class="font-semibold">Password:</span> Admin@123
+        </p>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Footer note -->
+    <div class="mt-8 pt-6 border-t border-gray-200 text-center">
+      <p class="text-xs text-gray-500">
+        <i class="fas fa-copyright mr-1"></i>
+        {% now "Y" %} Electricity Bill Management System
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Password visibility toggle
+    const togglePassword = document.getElementById("togglePassword");
+    const passwordInput = document.getElementById("password");
+
+    if (togglePassword && passwordInput) {
+      togglePassword.addEventListener("click", function () {
+        const type =
+          passwordInput.getAttribute("type") === "password"
+            ? "text"
+            : "password";
+        passwordInput.setAttribute("type", type);
+        this.innerHTML =
+          type === "password"
+            ? '<i class="fas fa-eye"></i> Show'
+            : '<i class="fas fa-eye-slash"></i> Hide';
+      });
+    }
+
+    // Form submission loading state
+    const loginForm = document.querySelector("form");
+    const loginButton = document.getElementById("loginButton");
+    const buttonText = document.getElementById("buttonText");
+    const loadingSpinner = document.getElementById("loadingSpinner");
+
+    if (loginForm && loginButton) {
+      loginForm.addEventListener("submit", function () {
+        loginButton.disabled = true;
+        buttonText.textContent = "Logging in...";
+        loadingSpinner.classList.remove("hidden");
+      });
+    }
+
+    // Prevent form resubmission on page refresh
+    if (window.history.replaceState) {
+      window.history.replaceState(null, null, window.location.href);
+    }
+  });
+</script>
+
+<style>
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+
+  /* Custom focus styles */
+  input:focus {
+    outline: none;
+  }
+</style>
+{% endblock %}

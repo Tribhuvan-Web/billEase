@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Electricity Bill Management{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'custom.css' %}" />
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      /* Enhanced animations */
+      @keyframes slideDown {
+        from {
+          transform: translateY(-100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+      .alert-container {
+        animation: slideDown 0.4s ease-out;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50">
+    {% if messages %}
+    <div class="fixed top-4 right-4 z-50 space-y-2 alert-container">
+      {% for message in messages %}
+      <div
+        class="bg-{% if message.tags == 'error' %}red{% elif message.tags == 'success' %}green{% elif message.tags == 'warning' %}yellow{% else %}blue{% endif %}-100 border-l-4 border-{% if message.tags == 'error' %}red{% elif message.tags == 'success' %}green{% elif message.tags == 'warning' %}yellow{% else %}blue{% endif %}-500 text-{% if message.tags == 'error' %}red{% elif message.tags == 'success' %}green{% elif message.tags == 'warning' %}yellow{% else %}blue{% endif %}-900 px-6 py-4 rounded-lg relative shadow-xl max-w-md"
+        role="alert"
+      >
+        <div class="flex items-center">
+          <i class="fas fa-{% if message.tags == 'error' %}exclamation-circle{% elif message.tags == 'success' %}check-circle{% elif message.tags == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} mr-3 text-xl"></i>
+          <span class="block sm:inline font-medium">{{ message }}</span>
+        </div>
+        <button
+          class="absolute top-0 bottom-0 right-0 px-4 py-3 hover:bg-black hover:bg-opacity-10 rounded-r-lg"
+          onclick="this.parentElement.remove()"
+        >
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %} {% block content %}{% endblock %}
+
+    <script>
+      // Auto-dismiss messages after 5 seconds with fade out
+      setTimeout(() => {
+        const alerts = document.querySelectorAll('[role="alert"]');
+        alerts.forEach((alert) => {
+          alert.style.opacity = '0';
+          alert.style.transform = 'translateX(100%)';
+          setTimeout(() => alert.remove(), 300);
+        });
+      }, 5000);
+    </script>
+  </body>
+</html>

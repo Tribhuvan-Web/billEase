@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+
+{% block title %}Send Payment Links{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg">
+                <div class="card-header text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h4 class="mb-0">
+                        <i class="fas fa-paper-plane"></i> Send Payment Links via WhatsApp
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if bills %}
+                    <form method="post" id="paymentLinkForm">
+                        {% csrf_token %}
+                        
+                        <div class="alert alert-info border-0 shadow-sm">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Instructions:</strong> Select the bills for which you want to send payment links. 
+                            A payment QR code and link will be sent to each customer via WhatsApp.
+                            <br>
+                            <small class="text-muted">
+                                <i class="fas fa-calculator"></i> 
+                                Total Amount = (Current Reading - Previous Reading) + Outstanding
+                            </small>
+                        </div>
+
+                        <div class="mb-3 p-3 bg-light rounded">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="selectAll">
+                                <i class="fas fa-check-square"></i> Select All
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="deselectAll">
+                                <i class="fas fa-square"></i> Deselect All
+                            </button>
+                            <span class="ms-3 fw-bold">
+                                <i class="fas fa-list"></i> Selected: <span id="selectedCount" class="text-primary">0</span> / {{ bills|length }}
+                            </span>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th width="50">
+                                            <input type="checkbox" id="selectAllCheckbox" class="form-check-input">
+                                        </th>
+                                        <th>Bill ID</th>
+                                        <th>Customer Name</th>
+                                        <th>Mobile Number</th>
+                                        <th>Billing Month</th>
+                                        <th>Previous Reading</th>
+                                        <th>Current Reading</th>
+                                        <th>Units</th>
+                                        <th>Outstanding</th>
+                                        <th>Total Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for bill in bills %}
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" name="bill_ids" value="{{ bill.id }}" 
+                                                   class="form-check-input bill-checkbox">
+                                        </td>
+                                        <td><span class="badge bg-secondary">#{{ bill.id }}</span></td>
+                                        <td><strong>{{ bill.name }}</strong></td>
+                                        <td><i class="fas fa-phone text-success me-1"></i>{{ bill.mobile_number }}</td>
+                                        <td><span class="badge bg-primary">{{ bill.billing_month }}</span></td>
+                                        <td class="text-end">{{ bill.previous_reading|floatformat:0 }}</td>
+                                        <td class="text-end">{{ bill.current_reading|floatformat:0 }}</td>
+                                        <td class="text-center">
+                                            {% if bill.units_consumed > 0 %}
+                                                <span class="badge bg-info">{{ bill.units_consumed|floatformat:0 }} units</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">0 units</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">₹{{ bill.outstanding|floatformat:2 }}</td>
+                                        <td class="text-end">
+                                            <strong class="text-success fs-5">
+                                                ₹{{ bill.total_amount|floatformat:2 }}
+                                            </strong>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-warning text-dark">{{ bill.status }}</span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg shadow">
+                                <i class="fas fa-paper-plane"></i> Send Payment Links
+                            </button>
+                            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-warning border-0 shadow-sm">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        No bills with outstanding amounts found.
+                    </div>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    border-radius: 15px;
+}
+.table {
+    font-size: 0.95rem;
+}
+.table thead th {
+    border: none;
+    font-weight: 600;
+}
+.table tbody tr:hover {
+    background-color: #f8f9fa;
+    transform: scale(1.01);
+    transition: all 0.2s;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const selectAllBtn = document.getElementById('selectAll');
+    const deselectAllBtn = document.getElementById('deselectAll');
+    const billCheckboxes = document.querySelectorAll('.bill-checkbox');
+    const selectedCount = document.getElementById('selectedCount');
+    const form = document.getElementById('paymentLinkForm');
+
+    function updateCount() {
+        const checked = document.querySelectorAll('.bill-checkbox:checked').length;
+        selectedCount.textContent = checked;
+    }
+
+    selectAllCheckbox.addEventListener('change', function() {
+        billCheckboxes.forEach(cb => cb.checked = this.checked);
+        updateCount();
+    });
+
+    selectAllBtn.addEventListener('click', function() {
+        billCheckboxes.forEach(cb => cb.checked = true);
+        selectAllCheckbox.checked = true;
+        updateCount();
+    });
+
+    deselectAllBtn.addEventListener('click', function() {
+        billCheckboxes.forEach(cb => cb.checked = false);
+        selectAllCheckbox.checked = false;
+        updateCount();
+    });
+
+    billCheckboxes.forEach(cb => {
+        cb.addEventListener('change', updateCount);
+    });
+
+    form.addEventListener('submit', function(e) {
+        const checked = document.querySelectorAll('.bill-checkbox:checked').length;
+        if (checked === 0) {
+            e.preventDefault();
+            alert('Please select at least one bill to send payment links.');
+            return false;
+        }
+        
+        if (!confirm(`Are you sure you want to send payment links to ${checked} customers?`)) {
+            e.preventDefault();
+            return false;
+        }
+    });
+
+    updateCount();
+});
+</script>
+{% endblock %}

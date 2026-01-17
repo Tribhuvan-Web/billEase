@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}Send Results{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-8 py-6">
+                <h4 class="text-white text-2xl font-bold mb-0">
+                    <i class="fas fa-paper-plane mr-2"></i> Payment Links Send Results
+                </h4>
+                <p class="text-white text-sm mt-1 opacity-90">View the status of sent payment links</p>
+            </div>
+                <div class="card-body">
+                    {% if results %}
+                    <!-- Summary Cards -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="card bg-success text-white shadow">
+                                <div class="card-body text-center">
+                                    <h3><i class="fas fa-check-circle"></i> Success</h3>
+                                    <h1 class="mb-0">{{ success_count }}</h1>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-danger text-white shadow">
+                                <div class="card-body text-center">
+                                    <h3><i class="fas fa-times-circle"></i> Failed</h3>
+                                    <h1 class="mb-0">{{ failed_count }}</h1>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-secondary text-white shadow">
+                                <div class="card-body text-center">
+                                    <h3><i class="fas fa-info-circle"></i> Skipped</h3>
+                                    <h1 class="mb-0">{{ skipped_count }}</h1>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Table -->
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th width="80">Bill ID</th>
+                                    <th>Customer Name</th>
+                                    <th width="120" class="text-center">Status</th>
+                                    <th>Message</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in results %}
+                                <tr>
+                                    <td><span class="badge bg-secondary">#{{ result.bill_id }}</span></td>
+                                    <td><strong>{{ result.customer }}</strong></td>
+                                    <td class="text-center">
+                                        {% if result.status == 'success' %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check"></i> Success
+                                        </span>
+                                        {% elif result.status == 'failed' or result.status == 'error' %}
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-times"></i> Failed
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-info"></i> {{ result.status|title }}
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if result.status == 'success' %}
+                                            <i class="fas fa-check-circle text-success me-2"></i>
+                                        {% elif result.status == 'failed' or result.status == 'error' %}
+                                            <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                                        {% else %}
+                                            <i class="fas fa-info-circle text-muted me-2"></i>
+                                        {% endif %}
+                                        {{ result.message }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        No results to display.
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-4 d-flex gap-2">
+                        <a href="{% url 'send_payment_links' %}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-paper-plane"></i> Send More Links
+                        </a>
+                        <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-lg">
+                            <i class="fas fa-home"></i> Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-gradient {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+.card {
+    border: none;
+    border-radius: 15px;
+}
+.table thead th {
+    border: none;
+}
+</style>
+{% endblock %}
