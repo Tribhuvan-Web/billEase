@@ -1,12 +1,8 @@
-"""
-Payment utilities for Razorpay integration
-"""
 import razorpay
 from django.conf import settings
 
 
 def get_razorpay_client():
-    """Initialize and return Razorpay client"""
     if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET:
         raise ValueError("Razorpay credentials are not configured in settings")
     
@@ -14,17 +10,6 @@ def get_razorpay_client():
 
 
 def create_payment_order(amount, bill_id, customer_info):
-    """
-    Create a Razorpay payment link using Payment Links API
-    
-    Args:
-        amount: Payment amount in rupees
-        bill_id: Electricity bill ID
-        customer_info: Dict with customer details (name, mobile, email)
-    
-    Returns:
-        dict: Payment link details including link URL, order_id, amount, etc.
-    """
     client = get_razorpay_client()
     
     # Convert amount to paise (Razorpay requires amount in smallest currency unit)
@@ -97,17 +82,6 @@ def create_payment_order(amount, bill_id, customer_info):
 
 
 def verify_payment_signature(order_id, payment_id, signature):
-    """
-    Verify Razorpay payment signature
-    
-    Args:
-        order_id: Razorpay order ID
-        payment_id: Razorpay payment ID
-        signature: Razorpay signature
-    
-    Returns:
-        dict: Verification result with success status
-    """
     client = get_razorpay_client()
     
     try:
@@ -136,15 +110,6 @@ def verify_payment_signature(order_id, payment_id, signature):
 
 
 def get_payment_details(payment_id):
-    """
-    Fetch payment details from Razorpay
-    
-    Args:
-        payment_id: Razorpay payment ID
-    
-    Returns:
-        dict: Payment details
-    """
     client = get_razorpay_client()
     
     try:
@@ -171,15 +136,6 @@ def get_payment_details(payment_id):
 
 
 def get_order_details(order_id):
-    """
-    Fetch order details from Razorpay
-    
-    Args:
-        order_id: Razorpay order ID
-    
-    Returns:
-        dict: Order details
-    """
     client = get_razorpay_client()
     
     try:
@@ -205,16 +161,6 @@ def get_order_details(order_id):
 
 
 def generate_payment_link(payment_link_id, bill_id):
-    """
-    Get payment link URL from Razorpay payment link ID
-    
-    Args:
-        payment_link_id: Razorpay payment link ID
-        bill_id: Bill ID for reference
-    
-    Returns:
-        str: Payment link URL (short_url from Razorpay)
-    """
     try:
         client = get_razorpay_client()
         payment_link = client.payment_link.fetch(payment_link_id)
@@ -226,15 +172,6 @@ def generate_payment_link(payment_link_id, bill_id):
 
 
 def create_payment_for_bills(bills_data):
-    """
-    Create payment orders for multiple bills
-    
-    Args:
-        bills_data: List of bill data dictionaries
-    
-    Returns:
-        dict: Results with payment links for each bill
-    """
     results = {
         'success': [],
         'failed': [],
@@ -303,15 +240,6 @@ def create_payment_for_bills(bills_data):
 
 
 def format_amount_for_display(amount):
-    """
-    Format amount for display (with Rupee symbol)
-    
-    Args:
-        amount: Amount in rupees
-    
-    Returns:
-        str: Formatted amount string
-    """
     try:
         amount_float = float(amount)
         return f"₹{amount_float:,.2f}"
@@ -320,15 +248,6 @@ def format_amount_for_display(amount):
 
 
 def get_payment_status_description(status):
-    """
-    Get human-readable description of payment status
-    
-    Args:
-        status: Razorpay payment status
-    
-    Returns:
-        str: Human-readable status description
-    """
     status_map = {
         'created': 'Payment initiated',
         'authorized': 'Payment authorized',
@@ -342,15 +261,6 @@ def get_payment_status_description(status):
 
 
 def check_payment_status_from_razorpay(payment_link_id):
-    """
-    Manually check payment status from Razorpay API
-    
-    Args:
-        payment_link_id: Razorpay payment link ID
-    
-    Returns:
-        dict: Payment status information
-    """
     client = get_razorpay_client()
     try:
         payment_link = client.payment_link.fetch(payment_link_id)

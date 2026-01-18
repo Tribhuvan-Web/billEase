@@ -2,11 +2,6 @@ from django.db import models
 
 
 class ElectricityBill(models.Model):
-    """
-    Django Model for Electricity Bills
-    Note: We're using direct SQL queries via db_utils.py for data operations
-    This model is kept for Django migrations and admin interface
-    """
     name = models.CharField(max_length=100)
     address = models.CharField(max_length=200)
     previous_reading = models.FloatField(default=0.0)
@@ -30,9 +25,6 @@ class ElectricityBill(models.Model):
 
 
 class AdminUser(models.Model):
-    """
-    Admin users for authentication
-    """
     email = models.EmailField(max_length=120, unique=True)
     password = models.CharField(max_length=255)
     role = models.CharField(max_length=20, default='admin')
@@ -46,10 +38,6 @@ class AdminUser(models.Model):
 
 
 class Payment(models.Model):
-    """
-    Payment records for electricity bills
-    Note: razorpay_order_id field stores the payment_link_id from Razorpay Payment Links API
-    """
     bill_id = models.IntegerField()
     razorpay_order_id = models.CharField(max_length=100, unique=True)  # Stores payment_link_id
     razorpay_payment_id = models.CharField(max_length=100, blank=True, null=True)
@@ -76,9 +64,6 @@ class Payment(models.Model):
 
 
 class MessageLog(models.Model):
-    """
-    Log of WhatsApp/SMS messages sent
-    """
     bill_id = models.IntegerField()
     payment_id = models.IntegerField(blank=True, null=True)
     recipient_mobile = models.CharField(max_length=15)

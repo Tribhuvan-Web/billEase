@@ -1,6 +1,3 @@
-"""
-Messaging utilities for Twilio WhatsApp and SMS integration
-"""
 from twilio.rest import Client
 from django.conf import settings
 import json
@@ -8,43 +5,26 @@ import re
 
 
 def get_twilio_client():
-    """Initialize and return Twilio client"""
     return Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
 
 
 def normalize_phone_number(phone_number, country_code=None):
-    """
-    Normalize phone number to E.164 format
-    
-    Args:
-        phone_number: Phone number in various formats
-        country_code: Default country code if not present (e.g., '91' for India)
-    
-    Returns:
-        str: Normalized phone number in E.164 format
-    """
     if not phone_number:
         return ""
     
-    # Remove all non-digit characters except '+'
     cleaned = re.sub(r'[^\d+]', '', str(phone_number))
     
-    # If it already starts with +, return as is
     if cleaned.startswith('+'):
         return cleaned
     
-    # If it starts with 00 (international dialing code), replace with +
     if cleaned.startswith('00'):
         cleaned = '+' + cleaned[2:]
         return cleaned
     
-    # If no country code is provided, use settings default or return as is
     if country_code is None:
         country_code = getattr(settings, 'DEFAULT_COUNTRY_CODE', '91')
     
-    # Add country code if needed
     if not cleaned.startswith(country_code):
-        # Remove leading 0 if present
         if cleaned.startswith('0'):
             cleaned = cleaned[1:]
         cleaned = f'+{country_code}{cleaned}'
@@ -55,21 +35,9 @@ def normalize_phone_number(phone_number, country_code=None):
 
 
 def send_whatsapp_template(to_number, content_sid, content_variables):
-    """
-    Send WhatsApp message using Twilio Content Template
-    
-    Args:
-        to_number: Recipient phone number (with country code, e.g., +918228904121)
-        content_sid: Twilio Content Template SID (e.g., HXb5b62575e6e4ff6129ad7c8efe1f983e)
-        content_variables: Dict of template variables (e.g., {"1":"12/1","2":"3pm"})
-    
-    Returns:
-        dict: Message status and SID
-    """
     try:
         client = get_twilio_client()
         
-        # Validate settings
         if not settings.TWILIO_ACCOUNT_SID or settings.TWILIO_ACCOUNT_SID == 'your_twilio_account_sid_here':
             return {
                 'success': False,
@@ -86,27 +54,22 @@ def send_whatsapp_template(to_number, content_sid, content_variables):
                 'error_message': 'Twilio Auth Token not configured.'
             }
         
-        # Normalize recipient number
         to_number = normalize_phone_number(to_number)
         
-        # Format recipient number for WhatsApp
         if not to_number.startswith('whatsapp:'):
             to_whatsapp = f'whatsapp:{to_number}'
         else:
             to_whatsapp = to_number
         
-        # Ensure FROM number is correctly formatted
         from_whatsapp = settings.TWILIO_WHATSAPP_NUMBER
         if not from_whatsapp.startswith('whatsapp:'):
             from_whatsapp = f'whatsapp:{from_whatsapp}'
         
-        # Prepare content variables
         if isinstance(content_variables, dict):
             content_variables_json = json.dumps(content_variables)
         else:
             content_variables_json = str(content_variables)
         
-        # Create message with template
         message = client.messages.create(
             from_=from_whatsapp,
             content_sid=content_sid,
@@ -136,26 +99,12 @@ def send_whatsapp_template(to_number, content_sid, content_variables):
 
 
 def send_whatsapp_message(to_number, message_body, use_template=False, content_sid=None, content_variables=None):
-    """
-    Send WhatsApp message via Twilio (plain text or template)
-    
-    Args:
-        to_number: Recipient phone number
-        message_body: Plain text message body (if not using template)
-        use_template: Whether to use content template
-        content_sid: Template SID if using template
-        content_variables: Template variables if using template
-    
-    Returns:
-        dict: Message status and SID
-    """
     if use_template and content_sid:
         return send_whatsapp_template(to_number, content_sid, content_variables or {})
 
     try:
         client = get_twilio_client()
 
-        # Validate credentials
         if not settings.TWILIO_ACCOUNT_SID or not settings.TWILIO_AUTH_TOKEN:
             return {
                 'success': False,
@@ -164,21 +113,17 @@ def send_whatsapp_message(to_number, message_body, use_template=False, content_s
                 'error_message': 'Twilio credentials not configured in .env'
             }
 
-        # Normalize recipient number
         to_number = normalize_phone_number(to_number)
         
-        # Format recipient number for WhatsApp
         if not to_number.startswith('whatsapp:'):
             to_whatsapp = f'whatsapp:{to_number}'
         else:
             to_whatsapp = to_number
 
-        # Ensure FROM number is correctly formatted
         from_whatsapp = settings.TWILIO_WHATSAPP_NUMBER
         if not from_whatsapp.startswith('whatsapp:'):
             from_whatsapp = f'whatsapp:{from_whatsapp}'
 
-        # Create message
         message = client.messages.create(
             body=message_body,
             from_=from_whatsapp,
@@ -202,20 +147,9 @@ def send_whatsapp_message(to_number, message_body, use_template=False, content_s
 
 
 def send_sms_message(to_number, message_body):
-    """
-    Send SMS via Twilio
-    
-    Args:
-        to_number: Recipient phone number (with country code)
-        message_body: Message text
-    
-    Returns:
-        dict: Message status and SID
-    """
     client = get_twilio_client()
     
     try:
-        # Normalize recipient number
         to_number = normalize_phone_number(to_number)
         
         message = client.messages.create(
@@ -240,21 +174,6 @@ def send_sms_message(to_number, message_body):
 
 
 def format_payment_message(customer_name, bill_month, amount, payment_link, units=None, bill_date=None, due_date=None):
-    """
-    Format payment reminder message with bill details
-    
-    Args:
-        customer_name: Customer name
-        bill_month: Billing month
-        amount: Payment amount
-        payment_link: Payment URL
-        units: Units consumed (optional)
-        bill_date: Bill date (optional)
-        due_date: Due date (optional)
-    
-    Returns:
-        str: Formatted message
-    """
     message = f"""🔔 *Electricity Bill Notification*
 
 Hello {customer_name},
@@ -290,18 +209,6 @@ Thank you! 🙏"""
 
 
 def send_payment_link_whatsapp(bill_data, payment_link, total_amount=None):
-    """
-    Send payment link via WhatsApp with bill details
-    
-    Args:
-        bill_data: Dict with bill information (name, mobile, amount, billing_month, etc.)
-        payment_link: Payment URL
-        total_amount: Total calculated amount (optional, overrides bill outstanding)
-    
-    Returns:
-        dict: Send status
-    """
-    # Calculate units if readings are available
     units = None
     current_reading = bill_data.get('current_reading', 0)
     previous_reading = bill_data.get('previous_reading', 0)
@@ -312,7 +219,6 @@ def send_payment_link_whatsapp(bill_data, payment_link, total_amount=None):
         except (ValueError, TypeError):
             units = None
     
-    # Use provided total_amount or fall back to outstanding
     try:
         amount = float(total_amount) if total_amount is not None else float(bill_data.get('outstanding', 0))
     except (ValueError, TypeError):
@@ -320,7 +226,6 @@ def send_payment_link_whatsapp(bill_data, payment_link, total_amount=None):
     
     mobile = bill_data.get('mobile_number', '')
     
-    # Validate mobile number
     if not mobile:
         return {
             'success': False,
@@ -329,11 +234,7 @@ def send_payment_link_whatsapp(bill_data, payment_link, total_amount=None):
             'error_message': 'Mobile number is required'
         }
     
-    # Check if using WhatsApp templates
     if getattr(settings, 'TWILIO_USE_TEMPLATE', False) and getattr(settings, 'TWILIO_CONTENT_SID', None):
-        # Use template mode
-        # Template variables format depends on your specific template
-        # Adjust based on your template structure
         content_variables = {
             "1": bill_data.get('name', 'Customer'),
             "2": bill_data.get('billing_month', ''),
@@ -343,7 +244,7 @@ def send_payment_link_whatsapp(bill_data, payment_link, total_amount=None):
         
         return send_whatsapp_message(
             to_number=mobile,
-            message_body='',  # Not used in template mode
+            message_body='',  
             use_template=True,
             content_sid=settings.TWILIO_CONTENT_SID,
             content_variables=content_variables
@@ -367,16 +268,6 @@ def send_payment_link_whatsapp(bill_data, payment_link, total_amount=None):
 
 
 def send_bulk_payment_links(bills_data, payment_links):
-    """
-    Send payment links to multiple customers
-    
-    Args:
-        bills_data: List of bill data dictionaries
-        payment_links: Dict mapping bill_id to payment_link
-    
-    Returns:
-        list: Results for each message sent
-    """
     results = []
     
     for bill in bills_data:
@@ -398,7 +289,6 @@ def send_bulk_payment_links(bills_data, payment_links):
                 'error_message': 'No payment link found for this bill'
             })
     
-    # Optional: Add summary statistics
     success_count = sum(1 for r in results if r.get('success'))
     failed_count = len(results) - success_count
     
@@ -415,15 +305,6 @@ def send_bulk_payment_links(bills_data, payment_links):
 
 
 def get_message_status(message_sid):
-    """
-    Get the status of a sent message
-    
-    Args:
-        message_sid: Twilio Message SID
-    
-    Returns:
-        dict: Message status details
-    """
     try:
         client = get_twilio_client()
         message = client.messages(message_sid).fetch()

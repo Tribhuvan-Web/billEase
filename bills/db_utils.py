@@ -1,13 +1,8 @@
-"""
-Database utility functions using PyMySQL for direct SQL operations
-This module provides functions to interact with MySQL database without ORM
-"""
 import pymysql
 from django.conf import settings
 
 
 def get_db_connection():
-    """Create and return a database connection"""
     db_config = settings.DATABASES['default']
     connection = pymysql.connect(
         host=db_config['HOST'],
@@ -22,19 +17,6 @@ def get_db_connection():
 
 
 def execute_query(query, params=None, fetch_one=False, fetch_all=False, commit=False):
-    """
-    Execute a SQL query with parameters
-    
-    Args:
-        query: SQL query string
-        params: tuple or dict of parameters
-        fetch_one: boolean to fetch single result
-        fetch_all: boolean to fetch all results
-        commit: boolean to commit transaction
-    
-    Returns:
-        Result of query execution or None
-    """
     connection = get_db_connection()
     try:
         with connection.cursor() as cursor:
@@ -59,11 +41,9 @@ def execute_query(query, params=None, fetch_one=False, fetch_all=False, commit=F
 
 
 def create_tables():
-    """Create necessary database tables"""
     connection = get_db_connection()
     try:
         with connection.cursor() as cursor:
-            # Create electricity_bills table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS electricity_bills (
                     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -82,7 +62,6 @@ def create_tables():
                 )
             """)
             
-            # Create admin_users table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS admin_users (
                     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -103,34 +82,16 @@ def create_tables():
         connection.close()
 
 
-# Bill CRUD Operations
 
 def get_all_bills():
-    """Fetch all bills from database"""
-    query = """
-        SELECT id, name, address, previous_reading, current_reading, 
-               mobile_number, email, comments, outstanding, 
-               billing_month, status, created_at, updated_at
-        FROM electricity_bills
-        ORDER BY created_at DESC
-    """
-    return execute_query(query, fetch_all=True) or []
+    return execute_query("SELECT * FROM electricity_bills ORDER BY created_at DESC", fetch_all=True) or []
 
 
 def get_bill_by_id(bill_id):
-    """Fetch a specific bill by ID"""
-    query = """
-        SELECT id, name, address, previous_reading, current_reading, 
-               mobile_number, email, comments, outstanding, 
-               billing_month, status, created_at, updated_at
-        FROM electricity_bills
-        WHERE id = %s
-    """
-    return execute_query(query, params=(bill_id,), fetch_one=True)
+    return execute_query("SELECT * FROM electricity_bills WHERE id = %s", params=(bill_id,), fetch_one=True)
 
 
 def create_bill(data):
-    """Create a new bill"""
     query = """
         INSERT INTO electricity_bills 
         (name, address, previous_reading, current_reading, mobile_number, 
@@ -153,7 +114,6 @@ def create_bill(data):
 
 
 def update_bill(bill_id, data):
-    """Update an existing bill"""
     query = """
         UPDATE electricity_bills
         SET name = %s, address = %s, previous_reading = %s, 
@@ -179,20 +139,13 @@ def update_bill(bill_id, data):
 
 
 def delete_bill(bill_id):
-    """Delete a bill"""
-    query = "DELETE FROM electricity_bills WHERE id = %s"
-    execute_query(query, params=(bill_id,), commit=True)
+    execute_query("DELETE FROM electricity_bills WHERE id = %s", params=(bill_id,), commit=True)
     return True
 
 
 def search_bills(search_term):
-    """Search bills by name, address, or mobile number"""
     query = """
-        SELECT id, name, address, previous_reading, current_reading, 
-               mobile_number, email, comments, outstanding, 
-               billing_month, status, created_at, updated_at
-        FROM electricity_bills
-        WHERE name LIKE %s OR address LIKE %s OR mobile_number LIKE %s
+        SELECT * FROM electricity_bills WHERE name LIKE %s OR address LIKE %s OR mobile_number LIKE %s
         ORDER BY created_at DESC
     """
     search_pattern = f"%{search_term}%"
@@ -202,12 +155,10 @@ def search_bills(search_term):
 # Admin Operations
 
 def verify_admin(email, password):
-    """Verify admin credentials"""
     query = "SELECT id, email, role FROM admin_users WHERE email = %s AND password = %s"
     return execute_query(query, params=(email, password), fetch_one=True)
 
 
 def get_admin_by_email(email):
-    """Get admin user by email"""
     query = "SELECT id, email, role FROM admin_users WHERE email = %s"
     return execute_query(query, params=(email,), fetch_one=True)
