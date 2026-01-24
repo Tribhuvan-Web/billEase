@@ -6,6 +6,7 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
     path('dashboard/', views.dashboard, name='dashboard'),
+    path('dashboard/refresh-stats/', views.refresh_payment_stats, name='refresh_payment_stats'),
     path('bills/create/', views.bill_create, name='bill_create'),
     path('bills/<int:bill_id>/', views.bill_detail, name='bill_detail'),
     path('bills/<int:bill_id>/edit/', views.bill_edit, name='bill_edit'),

@@ -7,7 +7,8 @@ from django.http import JsonResponse, HttpResponse
 from django.conf import settings
 from .db_utils import (
     get_all_bills, get_bill_by_id, create_bill, 
-    update_bill, delete_bill, search_bills, verify_admin
+    update_bill, delete_bill, search_bills, verify_admin,
+    update_outstanding_for_unpaid_bills
 )
 from .payment_utils import (
     create_payment_order, verify_payment_signature,
@@ -17,6 +18,20 @@ from .messaging_utils import send_payment_link_whatsapp, send_bulk_payment_links
 from .models import Payment, MessageLog
 import json
 from datetime import datetime
+
+
+# Helper function to format billing month
+def format_billing_month(month_str):
+    """Convert YYYY-MM format to Mon-YYYY format"""
+    try:
+        if not month_str:
+            return ''
+        # Parse the month string
+        date_obj = datetime.strptime(month_str, '%Y-%m')
+        # Format as Mon-YYYY
+        return date_obj.strftime('%b-%Y')
+    except:
+        return month_str
 
 
 # Authentication Views
@@ -77,9 +92,39 @@ def dashboard(request):
     else:
         bills = get_all_bills()
     
-    # Calculate statistics
-    pending_count = sum(1 for bill in bills if bill.get('status') == 'pending')
-    paid_count = sum(1 for bill in bills if bill.get('status') == 'paid')
+    # Calculate statistics and amount to pay for each bill
+    pending_count = 0
+    paid_count = 0
+    
+    for bill in bills:
+        # Format billing month
+        bill['billing_month_formatted'] = format_billing_month(bill.get('billing_month', ''))
+        
+        # Calculate units consumed
+        units_consumed = bill.get('current_reading', 0) - bill.get('previous_reading', 0)
+        
+        # Calculate amount (rate per kWh = 8.5)
+        # Amount Calculation Formula:
+        # - Units Consumed = Current Reading - Previous Reading
+        # - Amount This Month = Units Consumed × 8.5
+        # - Outstanding = Previous unpaid balance (accumulates if not paid)
+        # - Total Amount to Pay = Outstanding + Amount This Month
+        rate_per_unit = 8.5
+        calculated_amount = units_consumed * rate_per_unit
+        
+        # Outstanding is separate (previous unpaid amount)
+        outstanding = bill.get('outstanding', 0)
+        
+        # Amount to be paid this month (only the calculated amount for current month)
+        bill['amount_this_month'] = calculated_amount
+        bill['outstanding_amount'] = outstanding
+        bill['total_amount_to_pay'] = outstanding + calculated_amount
+        
+        # Count status
+        if bill.get('status') == 'pending':
+            pending_count += 1
+        elif bill.get('status') == 'paid':
+            paid_count += 1
     
     context = {
         'bills': bills,
@@ -115,7 +160,6 @@ def bill_create(request):
             data = {
                 'name': request.POST.get('name'),
                 'address': request.POST.get('address'),
-                'quarter_type': request.POST.get('quarter_type'),
                 'previous_reading': float(request.POST.get('previous_reading')),
                 'current_reading': float(request.POST.get('current_reading')),
                 'mobile_number': request.POST.get('mobile_number'),
@@ -152,7 +196,7 @@ def bill_edit(request, bill_id):
             data = {
                 'name': request.POST.get('name'),
                 'address': request.POST.get('address'),
-                'quarter_type': request.POST.get('quarter_type'),
+                'previous_reading': float(request.POST.get('previous_reading')),
                 'current_reading': float(request.POST.get('current_reading')),
                 'mobile_number': request.POST.get('mobile_number'),
                 'email': request.POST.get('email'),
@@ -189,6 +233,61 @@ def bill_delete(request, bill_id):
     return redirect('dashboard')
 
 
+@admin_required
+def refresh_payment_stats(request):
+    """
+    Refresh payment statistics by checking payment status from database.
+    Also updates outstanding amounts for unpaid bills.
+    
+    Outstanding Amount Logic:
+    - When a bill is not paid in a month, the amount accumulates
+    - New Outstanding = Previous Outstanding + (Units Consumed × Rate)
+    - Formula: outstanding = previous_outstanding + ((current_reading - previous_reading) × 8.5)
+    - This ensures unpaid amounts carry forward to the next billing cycle
+    """
+    try:
+        # First, update outstanding amounts for unpaid bills from previous months
+        update_outstanding_for_unpaid_bills(rate_per_unit=8.5)
+        
+        # Get all payments and update bill status based on payment status
+        from .models import Payment
+        from .db_utils import get_all_bills, update_bill
+        
+        updated_count = 0
+        bills = get_all_bills()
+        
+        for bill in bills:
+            # Check if there are any successful payments for this bill
+            payments = Payment.objects.filter(bill_id=bill['id'], status='paid')
+            
+            if payments.exists() and bill.get('status') != 'paid':
+                # Update bill status to paid
+                bill_data = {
+                    'name': bill['name'],
+                    'address': bill['address'],
+                    'previous_reading': bill['previous_reading'],
+                    'current_reading': bill['current_reading'],
+                    'mobile_number': bill['mobile_number'],
+                    'email': bill['email'],
+                    'comments': bill.get('comments', ''),
+                    'outstanding': 0.0,  # Clear outstanding if paid
+                    'billing_month': bill['billing_month'],
+                    'status': 'paid'
+                }
+                update_bill(bill['id'], bill_data)
+                updated_count += 1
+        
+        if updated_count > 0:
+            messages.success(request, f'Payment stats refreshed! {updated_count} bill(s) updated to paid status. Outstanding amounts updated for unpaid bills.')
+        else:
+            messages.info(request, 'Payment stats refreshed! All bills are up to date. Outstanding amounts updated for unpaid bills.')
+            
+    except Exception as e:
+        messages.error(request, f'Error refreshing payment stats: {str(e)}')
+    
+    return redirect('dashboard')
+
+
 # Home page
 def home(request):
     """Home page"""
@@ -205,6 +304,7 @@ def import_excel(request):
         try:
             import pandas as pd
             import io
+            import json
             
             # Check if file was uploaded
             if 'excel_file' not in request.FILES:
@@ -239,17 +339,53 @@ def import_excel(request):
                 messages.error(request, f'Missing required columns: {", ".join(missing_columns)}')
                 return redirect('import_excel')
             
+            # Get billing month from request or use current month
+            from datetime import datetime
+            billing_month = request.POST.get('billing_month', datetime.now().strftime('%Y-%m'))
+            
+            # Check for duplicates first if this is initial upload
+            if request.POST.get('confirm_duplicates') != 'true':
+                from .db_utils import check_duplicate_bill
+                duplicates = []
+                
+                for index, row in df.iterrows():
+                    name = str(row['Name']).strip()
+                    address = str(row['Address']).strip()
+                    previous_reading = float(row.get('Previous Reading', 0))
+                    
+                    existing = check_duplicate_bill(name, address, previous_reading)
+                    if existing:
+                        duplicates.append({
+                            'row': index + 2,
+                            'name': name,
+                            'address': address,
+                            'previous_reading': previous_reading
+                        })
+                
+                # If duplicates found, return JSON for popup
+                if duplicates and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({
+                        'duplicates_found': True,
+                        'duplicates': duplicates,
+                        'total_rows': len(df)
+                    })
+            
+            # Get rows to skip from request (if user chose to skip duplicates)
+            skip_rows = set()
+            if request.POST.get('skip_rows'):
+                skip_rows = set(json.loads(request.POST.get('skip_rows')))
+            
             # Import data
             success_count = 0
             error_count = 0
             errors = []
             
             for index, row in df.iterrows():
-                try:
-                    # Get billing month from request or use current month
-                    from datetime import datetime
-                    billing_month = request.POST.get('billing_month', datetime.now().strftime('%Y-%m'))
+                # Skip if user chose not to import this row
+                if index in skip_rows:
+                    continue
                     
+                try:
                     # Prepare bill data
                     bill_data = {
                         'name': str(row['Name']).strip(),
@@ -530,14 +666,10 @@ def payment_page(request, order_id):
         if not bill:
             return HttpResponse('Bill not found', status=404)
         
-        # Generate QR code base64 for display
-        qr_code_base64 = generate_qr_code_base64(payment.payment_link)
-        
         context = {
             'payment': payment,
             'bill': bill,
-            'razorpay_key_id': settings.RAZORPAY_KEY_ID,
-            'qr_code': qr_code_base64
+            'razorpay_key_id': settings.RAZORPAY_KEY_ID
         }
         return render(request, 'bills/payment_page.html', context)
         

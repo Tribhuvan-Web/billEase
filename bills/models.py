@@ -49,7 +49,6 @@ class Payment(models.Model):
     customer_mobile = models.CharField(max_length=15)
     customer_email = models.EmailField(max_length=120)
     payment_link = models.URLField(max_length=500, blank=True)
-    qr_code_path = models.CharField(max_length=300, blank=True)
     whatsapp_sent = models.BooleanField(default=False)
     whatsapp_sent_at = models.DateTimeField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)

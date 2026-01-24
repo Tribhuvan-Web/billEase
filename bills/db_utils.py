@@ -152,6 +152,33 @@ def search_bills(search_term):
     return execute_query(query, params=(search_pattern, search_pattern, search_pattern), fetch_all=True) or []
 
 
+def check_duplicate_bill(name, address, previous_reading):
+    """Check if a bill with the same name, address, and previous_reading already exists"""
+    query = """
+        SELECT * FROM electricity_bills 
+        WHERE name = %s AND address = %s AND previous_reading = %s
+        LIMIT 1
+    """
+    return execute_query(query, params=(name, address, previous_reading), fetch_one=True)
+
+
+def update_outstanding_for_unpaid_bills(rate_per_unit=8.5):
+    """
+    Update outstanding amounts for unpaid bills from previous months.
+    If a bill is not paid, the outstanding amount should accumulate:
+    new_outstanding = previous_outstanding + (previous_month_units * rate)
+    
+    This function should be called when creating new bills for a new month.
+    """
+    query = """
+        UPDATE electricity_bills
+        SET outstanding = outstanding + ((current_reading - previous_reading) * %s)
+        WHERE status = 'pending' AND billing_month < DATE_FORMAT(NOW(), '%%Y-%%m')
+    """
+    execute_query(query, params=(rate_per_unit,), commit=True)
+    return True
+
+
 # Admin Operations
 
 def verify_admin(email, password):
